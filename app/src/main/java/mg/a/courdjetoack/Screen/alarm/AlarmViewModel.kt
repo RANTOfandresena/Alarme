@@ -1,54 +1,57 @@
 package mg.a.courdjetoack.Screen.alarm
 
+import android.content.Context
+import android.os.Build
+import android.util.Log
+import androidx.annotation.RequiresApi
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import mg.a.courdjetoack.Repository.AlarmRepository
+import mg.a.courdjetoack.data.entities.Alarm
+import mg.a.courdjetoack.service.AlarmCheckService
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.UUID
+import javax.inject.Inject
 
-data class Alarm(
-    val id: String = UUID.randomUUID().toString(),
-    val time: String,
-    val hour: Int,
-    val minute: Int,
-    val label: String = "Alarme",
-    val isEnabled: Boolean = true,
-    val days: List<String> = listOf("L", "M", "M", "J", "V", "S", "D"),
-    val ringtone: String = "Default",
-    val vibrate: Boolean = true,
-    val snooze: Boolean = true
-)
 
-class AlarmViewModel : ViewModel() {
+@RequiresApi(Build.VERSION_CODES.O)
+@HiltViewModel
+class AlarmViewModel @Inject constructor(
+    private val alarmRepository: AlarmRepository,
+    @ApplicationContext private val context: Context
+) : ViewModel() {
     private val _alarms = MutableStateFlow<List<Alarm>>(emptyList())
     val alarms: StateFlow<List<Alarm>> = _alarms.asStateFlow()
 
     init {
-        addSampleAlarms()
+        viewModelScope.launch {
+            loadAlarms()
+        }
+        startAlarmService()
     }
 
-    private fun addSampleAlarms() {
-        _alarms.value = listOf(
-            Alarm(
-                time = "07:00",
-                hour = 7,
-                minute = 0,
-                label = "Réveil",
-                isEnabled = true,
-                days = listOf("L", "M", "M", "J", "V")
-            ),
-            Alarm(
-                time = "12:30",
-                hour = 12,
-                minute = 30,
-                label = "Déjeuner",
-                isEnabled = false,
-                days = listOf("L", "M", "M", "J", "V")
-            )
-        )
+
+    private fun startAlarmService() {
+        try {
+            AlarmCheckService.startService(context)
+        } catch (e: Exception) {
+            Log.e("AlarmViewModel", "Erreur lors du démarrage du service", e)
+        }
     }
+
+    private suspend fun loadAlarms() {
+        _alarms.value = alarmRepository.getAlarms()
+    }
+
 
     fun addAlarm(hour: Int, minute: Int, label: String = "Alarme") {
         val timeString = String.format("%02d:%02d", hour, minute)
@@ -59,16 +62,25 @@ class AlarmViewModel : ViewModel() {
             label = label,
             isEnabled = true
         )
+        viewModelScope.launch {
+            alarmRepository.insertAlarm(newAlarm)
+        }
 
         _alarms.value = (_alarms.value + newAlarm).sortedBy { it.hour * 60 + it.minute }
     }
 
     fun toggleAlarm(alarmId: String) {
-        _alarms.value = _alarms.value.map { alarm ->
-            if (alarm.id == alarmId) {
-                alarm.copy(isEnabled = !alarm.isEnabled)
-            } else {
-                alarm
+        val alarmToToggle = _alarms.value.find { it.id == alarmId }
+        if (alarmToToggle != null) {
+            viewModelScope.launch {
+                alarmRepository.updateAlarm(alarmToToggle.copy(isEnabled = !alarmToToggle.isEnabled))
+                _alarms.value = _alarms.value.map { alarm ->
+                    if (alarm.id == alarmId) {
+                        alarm.copy(isEnabled = !alarm.isEnabled)
+                    } else {
+                        alarm
+                    }
+                }
             }
         }
     }
@@ -185,5 +197,9 @@ class AlarmViewModel : ViewModel() {
 
     fun enableAllAlarms() {
         _alarms.value = _alarms.value.map { it.copy(isEnabled = true) }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
     }
 }

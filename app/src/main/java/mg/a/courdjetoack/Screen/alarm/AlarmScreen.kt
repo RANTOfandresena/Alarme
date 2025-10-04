@@ -1,6 +1,8 @@
 package mg.a.courdjetoack.Screen.alarm
 
 
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
 import androidx.compose.animation.expandVertically
@@ -27,10 +29,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
+import mg.a.courdjetoack.data.entities.Alarm
 
+
+@RequiresApi(Build.VERSION_CODES.O)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AlarmScreen(viewModel: AlarmViewModel = viewModel()) {
+fun AlarmScreen(viewModel: AlarmViewModel = hiltViewModel()) {
     val alarms by viewModel.alarms.collectAsState()
     var showTimePicker by remember { mutableStateOf(false) }
 

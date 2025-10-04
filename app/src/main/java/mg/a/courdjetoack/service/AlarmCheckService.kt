@@ -1,23 +1,28 @@
 package mg.a.courdjetoack.service
 
+import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Build
 import android.os.IBinder
+import android.util.Log
+import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
-//import dagger.hilt.android.AndroidEntryPoint
-//import javax.inject.Inject
+import mg.a.courdjetoack.R
+import mg.a.courdjetoack.Repository.AlarmRepository
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
-
-//@AndroidEntryPoint
-class AlarmCheckService {/*
-    private val alarmRepository: AlarmRepository by inject()
+@RequiresApi(Build.VERSION_CODES.O)
+@AndroidEntryPoint
+class AlarmCheckService : Service() {
+    @Inject
+    lateinit var alarmRepository: AlarmRepository
     private val notificationManager by lazy {
         getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     }
@@ -30,6 +35,8 @@ class AlarmCheckService {/*
         worker = AlarmWorker(this, alarmRepository, notificationManager)
     }
 
+
+    @SuppressLint("ForegroundServiceType")
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startForeground(NOTIFICATION_ID, createForegroundNotification())
         worker.startChecking()
@@ -53,8 +60,8 @@ class AlarmCheckService {/*
                 description = "Notifications d'alarme"
                 enableLights(true)
                 lightColor = Color.RED
-                enableVibration(true)
-                vibrationPattern = longArrayOf(0, 500, 250, 500)
+                enableVibration(false)
+                setSound(null, null)
             }
             notificationManager.createNotificationChannel(channel)
         }
@@ -64,7 +71,7 @@ class AlarmCheckService {/*
         return NotificationCompat.Builder(this, ALARM_CHANNEL_ID)
             .setContentTitle("Service d'alarme actif")
             .setContentText("Surveillance des alarmes en cours")
-            .setSmallIcon(R.drawable.ic_alarm)
+            .setSmallIcon(R.drawable.ic_outline_timer_24)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
     }
@@ -86,5 +93,5 @@ class AlarmCheckService {/*
             val intent = Intent(context, AlarmCheckService::class.java)
             context.stopService(intent)
         }
-    }*/
+    }
 }

@@ -26,7 +26,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import mg.a.courdjetoack.component.HeaderComponet
+import dagger.hilt.android.AndroidEntryPoint
 import mg.a.courdjetoack.component.NavigationBarComponent
 import java.util.Calendar
 import kotlinx.coroutines.delay
@@ -39,6 +39,7 @@ import mg.a.courdjetoack.Screen.minuteur.MinuteurScreen
 import mg.a.courdjetoack.ui.theme.CourdJetoackTheme
 import java.util.Locale
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
